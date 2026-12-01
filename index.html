@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hospital Management System</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<style>
+:root{--navy:#153b65;--blue:#2878c8;--bg:#f3f6fa}
+body{background:var(--bg);font-family:Arial,sans-serif;color:#243247}
+.sidebar{width:245px;min-height:100vh;background:var(--navy);color:white;position:fixed;padding:24px 15px}
+.brand{font-size:20px;font-weight:700;padding:8px 10px 26px}.nav-link{color:#dce9f7;border-radius:8px;margin:3px 0;cursor:pointer}
+.nav-link:hover,.nav-link.active{background:#ffffff20;color:white}
+main{margin-left:245px;padding:28px}.topbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:25px}
+.stat{border:0;border-radius:14px;box-shadow:0 3px 15px #18395a0c}.stat small{color:#738196}.stat h2{font-weight:700;margin:10px 0 0}
+.panel{background:white;border-radius:14px;padding:22px;box-shadow:0 3px 15px #18395a0c}
+.table thead th{color:#65758b;font-size:13px;text-transform:uppercase;background:#f8fafc}
+.login-wrap{min-height:100vh;display:grid;place-items:center}.login-card{width:min(420px,92vw);background:white;padding:34px;border-radius:16px;box-shadow:0 12px 40px #16395a20}
+.btn-primary{background:var(--blue);border-color:var(--blue)}.hidden{display:none!important}
+@media(max-width:760px){.sidebar{width:100%;min-height:auto;position:relative}.sidebar .nav{display:flex;flex-wrap:wrap}.sidebar .brand{padding-bottom:10px}main{margin-left:0;padding:15px}}
+</style>
+</head>
+<body>
+<div id="loginView" class="login-wrap">
+ <div class="login-card">
+  <h3 class="mb-1">Hospital Management</h3><p class="text-secondary mb-4">Administrator sign in</p>
+  <div id="loginError" class="alert alert-danger hidden"></div>
+  <form id="loginForm">
+   <label class="form-label">Username</label><input class="form-control mb-3" name="username" required autocomplete="username">
+   <label class="form-label">Password</label><input class="form-control mb-4" type="password" name="password" required autocomplete="current-password">
+   <button class="btn btn-primary w-100">Login</button>
+  </form>
+  <p class="small text-secondary mt-3 mb-0">Demo login: admin / Admin@123</p>
+ </div>
+</div>
+<div id="appView" class="hidden">
+ <aside class="sidebar">
+  <div class="brand">✚ MediCare HMS</div>
+  <div class="nav flex-column">
+   <a class="nav-link active" data-page="dashboard">▦ &nbsp; Dashboard</a>
+   <a class="nav-link" data-page="patients">♙ &nbsp; Patients</a>
+   <a class="nav-link" data-page="doctors">⚕ &nbsp; Doctors</a>
+   <a class="nav-link" data-page="appointments">▣ &nbsp; Appointments</a>
+   <a class="nav-link" data-page="medicines">✚ &nbsp; Medicines</a>
+   <a class="nav-link" data-page="bills">▤ &nbsp; Billing</a>
+  </div>
+ </aside>
+ <main>
+  <div class="topbar"><div><h3 id="pageTitle" class="mb-1">Dashboard</h3><div class="text-secondary small">Hospital administration overview</div></div>
+   <button id="logoutBtn" class="btn btn-outline-secondary btn-sm">Logout</button></div>
+  <section id="dashboardPage">
+   <div class="row g-3 mb-4" id="stats"></div>
+   <div class="panel"><h5>Welcome to MediCare</h5><p class="text-secondary mb-0">Use the navigation to register patients, manage doctors, schedule appointments, maintain medicine inventory and create bills.</p></div>
+  </section>
+  <section id="recordsPage" class="hidden">
+   <div class="panel">
+    <div class="d-flex flex-wrap justify-content-between gap-2 mb-3">
+     <input id="searchBox" class="form-control" style="max-width:300px" placeholder="Search records...">
+     <button id="addBtn" class="btn btn-primary">+ Add record</button>
+    </div>
+    <div class="table-responsive"><table class="table table-hover align-middle"><thead id="tableHead"></thead><tbody id="tableBody"></tbody></table></div>
+    <div id="emptyMsg" class="text-secondary text-center py-3 hidden">No records found.</div>
+   </div>
+  </section>
+ </main>
+</div>
+<div class="modal fade" id="recordModal" tabindex="-1"><div class="modal-dialog modal-lg modal-dialog-centered"><div class="modal-content">
+ <form id="recordForm"><div class="modal-header"><h5 id="modalTitle" class="modal-title">Add record</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+ <div class="modal-body"><div id="formFields" class="row g-3"></div><div id="formError" class="text-danger small mt-2"></div></div>
+ <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button><button class="btn btn-primary">Save record</button></div></form>
+</div></div></div>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+const configs={
+ patients:{title:'Patients',fields:[['full_name','Full name','text',true],['age','Age','number',true],['gender','Gender','select',true,['Male','Female','Other']],['phone','Phone','tel'],['email','Email','email'],['address','Address','text'],['blood_group','Blood group','text']],cols:['id','full_name','age','gender','phone','blood_group']},
+ doctors:{title:'Doctors',fields:[['full_name','Doctor name','text',true],['specialization','Specialization','text',true],['phone','Phone','tel'],['email','Email','email'],['consultation_fee','Consultation fee','number',true]],cols:['id','full_name','specialization','phone','consultation_fee']},
+ appointments:{title:'Appointments',fields:[['patient_id','Patient ID','number',true],['doctor_id','Doctor ID','number',true],['appointment_date','Appointment date','datetime-local',true],['status','Status','select',true,['Scheduled','Completed','Cancelled']],['reason','Reason','text']],cols:['id','patient_name','doctor_name','appointment_date','status','reason']},
+ medicines:{title:'Medicines',fields:[['medicine_name','Medicine name','text',true],['category','Category','text'],['quantity','Quantity','number',true],['unit_price','Unit price','number',true],['expiry_date','Expiry date','date']],cols:['id','medicine_name','category','quantity','unit_price','expiry_date']},
+ bills:{title:'Billing',fields:[['patient_id','Patient ID','number',true],['appointment_id','Appointment ID (optional)','number'],['amount','Amount','number',true],['payment_status','Payment status','select',true,['Pending','Paid','Partially Paid']],['payment_method','Payment method','select',false,['Cash','Card','UPI','Bank Transfer']],['bill_date','Bill date','date',true]],cols:['id','patient_name','appointment_id','amount','payment_status','payment_method','bill_date']}
+};
+let current='patients',records=[],editingId=null;
+const modal=new bootstrap.Modal(document.getElementById('recordModal'));
+const $=id=>document.getElementById(id);
+async function api(url,opts={}){const r=await fetch(url,{...opts,headers:{'Content-Type':'application/json',...(opts.headers||{})}});if(r.status===401){showLogin();throw Error('Please log in again.')}if(!r.ok){let j={};try{j=await r.json()}catch{}throw Error(j.message||'Request failed')}return r.status===204?null:r.json()}
+function showLogin(){$('appView').classList.add('hidden');$('loginView').classList.remove('hidden')}
+function showApp(){$('loginView').classList.add('hidden');$('appView').classList.remove('hidden');loadDashboard()}
+$('loginForm').addEventListener('submit',async e=>{e.preventDefault();$('loginError').classList.add('hidden');const f=new FormData(e.target);try{await api('/api/login',{method:'POST',body:JSON.stringify(Object.fromEntries(f))});showApp()}catch(err){$('loginError').textContent='Invalid username or password.';$('loginError').classList.remove('hidden')}});
+$('logoutBtn').onclick=async()=>{await api('/api/logout',{method:'POST'});showLogin()};
+document.querySelectorAll('[data-page]').forEach(a=>a.onclick=()=>openPage(a.dataset.page));
+async function loadDashboard(){const d=await api('/api/dashboard');$('stats').innerHTML=Object.entries(d).map(([k,v])=>`<div class="col-6 col-lg"><div class="card stat p-3"><small>${k[0].toUpperCase()+k.slice(1)}</small><h2>${v}</h2></div></div>`).join('')}
+function openPage(page){document.querySelectorAll('[data-page]').forEach(a=>a.classList.toggle('active',a.dataset.page===page));$('dashboardPage').classList.toggle('hidden',page!=='dashboard');$('recordsPage').classList.toggle('hidden',page==='dashboard');$('pageTitle').textContent=page==='dashboard'?'Dashboard':configs[page].title;if(page!=='dashboard'){current=page;loadRecords()}}
+async function loadRecords(){records=await api('/api/'+current);renderTable()}
+function renderTable(){const c=configs[current];$('tableHead').innerHTML='<tr>'+c.cols.map(x=>`<th>${x.replaceAll('_',' ')}</th>`).join('')+'<th>Actions</th></tr>';const q=$('searchBox').value.toLowerCase();const filtered=records.filter(r=>JSON.stringify(r).toLowerCase().includes(q));$('tableBody').innerHTML=filtered.map(r=>'<tr>'+c.cols.map(k=>`<td>${r[k]??'—'}</td>`).join('')+`<td><button class="btn btn-sm btn-outline-primary me-1" onclick="editRecord(${r.id})">Edit</button><button class="btn btn-sm btn-outline-danger" onclick="deleteRecord(${r.id})">Delete</button></td></tr>`).join('');$('emptyMsg').classList.toggle('hidden',filtered.length!==0)}
+$('searchBox').addEventListener('input',renderTable);
+$('addBtn').onclick=()=>openForm();
+function openForm(row=null){editingId=row?.id??null;$('modalTitle').textContent=editingId?'Edit record':'Add '+configs[current].title.toLowerCase()+' record';$('formError').textContent='';$('formFields').innerHTML=configs[current].fields.map(([key,label,type,required,options])=>{let value=row?.[key]??'';if(type==='datetime-local'&&value)value=String(value).replace(' ','T').slice(0,16);return `<div class="col-md-6"><label class="form-label">${label}</label>${type==='select'?`<select class="form-select" name="${key}" ${required?'required':''}><option value="">Select</option>${options.map(o=>`<option ${value===o?'selected':''}>${o}</option>`).join('')}</select>`:`<input class="form-control" name="${key}" type="${type}" value="${value??''}" ${required?'required':''} ${type==='number'?'step="any"':''}>`}</div>`}).join('');modal.show()}
+window.editRecord=id=>{const row=records.find(r=>r.id===id);openForm(row)};
+window.deleteRecord=async id=>{if(!confirm('Delete this record?'))return;try{await api(`/api/${current}/${id}`,{method:'DELETE'});await loadRecords()}catch(e){alert(e.message)}};
+$('recordForm').onsubmit=async e=>{e.preventDefault();const data=Object.fromEntries(new FormData(e.target));for(const k of Object.keys(data)){if(data[k]==='')data[k]=null;else if(['age','patient_id','doctor_id','quantity','appointment_id'].includes(k))data[k]=Number(data[k]);else if(['consultation_fee','unit_price','amount'].includes(k))data[k]=Number(data[k]);}try{await api(editingId?`/api/${current}/${editingId}`:`/api/${current}`,{method:editingId?'PUT':'POST',body:JSON.stringify(data)});modal.hide();await loadRecords();loadDashboard()}catch(err){$('formError').textContent=err.message}};
+api('/api/me').then(showApp).catch(showLogin);
+</script>
+</body></html>
